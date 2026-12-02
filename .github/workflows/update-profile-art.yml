@@ -1,4 +1,4 @@
-name: Update profile art
+name: Update profile live line
 on:
   schedule:
     - cron: '17 6 * * *'
@@ -15,7 +15,7 @@ concurrency:
   group: profile-art
   cancel-in-progress: false
 jobs:
-  heatmap:
+  refresh:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -24,17 +24,16 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Refresh contribution artwork
+      - name: Refresh live line
         run: |
           python scripts/profile_art.py fetch
-          python scripts/profile_art.py heatmap
-          python scripts/profile_art.py info
-      - name: Commit refreshed calendar
+          python scripts/profile_art.py line
+      - name: Commit refreshed line
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add data/contributions.json contrib-heatmap.svg spec-sheet.svg
+          git add data/contributions.json README.md
           if ! git diff --cached --quiet; then
-            git commit -m 'chore: refresh contribution graph [skip ci]'
+            git commit -m 'chore: refresh live line [skip ci]'
             git push
           fi
