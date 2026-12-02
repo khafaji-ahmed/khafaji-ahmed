@@ -1,6 +1,6 @@
 {
   "username": "khafaji-ahmed",
-  "total_last_year": 658,
+  "total_last_year": 659,
   "days": [
     {
       "date": "2025-11-30",
@@ -1839,14 +1839,8 @@
     },
     {
       "date": "2026-12-02",
-      "level": 1,
-      "count": 4
+      "level": 2,
+      "count": 5
     }
-  ],
-  "stats": {
-    "current_streak": 2,
-    "longest_streak": 7,
-    "best_day": "2025-12-18",
-    "best_day_count": 41
-  }
+  ]
 }
