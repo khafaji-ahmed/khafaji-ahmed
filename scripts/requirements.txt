@@ -1,1 +1,0 @@
-# Daily contribution refresh uses the Python standard library.
