@@ -40,17 +40,42 @@ def info():
 
 
 def portrait():
-    from PIL import Image, ImageOps, ImageEnhance, ImageDraw
-    image = Image.open(ROOT / 'data/avatar.png').convert('RGB')
-    image = ImageOps.grayscale(image)
-    ImageDraw.floodfill(image, (0, 0), 255, thresh=22)
-    image = ImageEnhance.Contrast(image).enhance(1.35)
-    image = image.resize((76, 43))
+    from PIL import Image, ImageOps, ImageEnhance
+    COLS, ROWS = 96, 44
+    src = Image.open(ROOT / 'data/avatar.png').convert('RGB')
+    # Isolate the subject: rembg cutout onto white, ellipse-mask fallback.
+    try:
+        from rembg import remove
+        cut = remove(src)
+        white = Image.new('RGB', cut.size, (255, 255, 255))
+        white.paste(cut, mask=cut.split()[3])
+        subject = white
+    except Exception:
+        import math
+        w, h = src.size
+        mask = Image.new('L', (w, h), 0)
+        px = mask.load()
+        cx, cy, rx, ry, feather = w / 2, h / 2, w * 0.44, h * 0.47, 14
+        for y in range(h):
+            for x in range(w):
+                d = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2
+                if d <= 1:
+                    px[x, y] = 255
+                elif d <= 1 + feather / min(rx, ry) * 2:
+                    t = (math.sqrt(d) - 1) / (feather / min(rx, ry))
+                    px[x, y] = int(255 * max(0.0, 1 - t))
+        subject = Image.composite(src, Image.new('RGB', src.size, (255, 255, 255)), mask)
+    gray = ImageOps.grayscale(subject)
+    gray = ImageOps.autocontrast(gray, cutoff=1)
+    gray = ImageEnhance.Contrast(gray).enhance(1.3)
+    gray = ImageEnhance.Brightness(gray).enhance(1.04)
+    tone = gray.resize((COLS, ROWS), Image.LANCZOS)
     ramp = '@%#*+=-:. '
+    n = len(ramp)
     p = frame(490, 302, 'Animated monochrome ASCII portrait of Ahmed Khafaji')
     p += [text(18, 25, '$ cat portrait.txt', 12, '#39d353')]
-    for row in range(43):
-        line = ''.join(ramp[min(9, image.getpixel((col,row))*10//256)] for col in range(76))
+    for row in range(ROWS):
+        line = ''.join(ramp[min(n - 1, tone.getpixel((col, row)) * n // 256)] for col in range(COLS))
         p += [f'<defs><clipPath id="row{row}"><rect width="490" height="302"><animate attributeName="width" from="0" to="490" dur="0.2s" begin="{row*.025}s" fill="freeze"/></rect></clipPath></defs>', f'<text x="18" y="{43+row*5.6:.1f}" font-size="5.7" textLength="454" lengthAdjust="spacingAndGlyphs" fill="#c9d1d9" xml:space="preserve" clip-path="url(#row{row})">{escape(line)}</text>']
     save('ahmed-ascii.svg', p)
 
